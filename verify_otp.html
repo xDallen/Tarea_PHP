@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verificar OTP — OTP Auth</title>
+    <meta name="description" content="Ingresa el código de verificación enviado a tu correo.">
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <div class="auth-card">
+            <div class="logo">📧</div>
+            <h1>Verificar Código</h1>
+            <p class="subtitle">Ingresa el código de 6 dígitos enviado a tu correo</p>
+
+            <form id="otpForm" novalidate>
+                <div class="form-group">
+                    <label for="otp_code">Código OTP</label>
+                    <input type="text" id="otp_code" name="otp_code" class="otp-input" maxlength="6" inputmode="numeric"
+                        pattern="[0-9]{6}" placeholder="000000" autocomplete="one-time-code" required>
+                </div>
+
+                <button type="submit" class="btn-primary" id="verifyBtn">
+                    Verificar Código
+                </button>
+            </form>
+
+            <div id="countdown" class="countdown">
+                Código válido por: <span id="timer">5:00</span>
+            </div>
+
+            <div id="alert" class="alert"></div>
+
+            <p class="nav-link">
+                ¿No recibiste el código?
+                <span role="button" id="resendBtn">Volver al login</span>
+            </p>
+        </div>
+    </div>
+    <script src="assets/js/auth.js"></script>
+    <script>
+        // Solo permite dígitos en el input
+        document.getElementById('otp_code').addEventListener('input', function () {
+            this.value = this.value.replace(/\D/g, '').slice(0, 6);
+        });
+
+        // Countdown 5 min
+        let seconds = 5 * 60;
+        const timerEl = document.getElementById('timer');
+        const tick = setInterval(() => {
+            seconds--;
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            timerEl.textContent = `${m}:${s.toString().padStart(2, '0')}`;
+            if (seconds <= 0) {
+                clearInterval(tick);
+                timerEl.textContent = 'Expirado';
+                timerEl.style.color = '#e94560';
+            }
+        }, 1000);
+
+        document.getElementById('resendBtn').addEventListener('click', () => {
+            window.location.href = 'index.html';
+        });
+
+        document.getElementById('otpForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('verifyBtn');
+            const alert = document.getElementById('alert');
+            const otpCode = document.getElementById('otp_code').value.trim();
+
+            showAlert(alert, '', '');
+
+            if (otpCode.length !== 6) {
+                return showAlert(alert, '❌ El código debe tener exactamente 6 dígitos.', 'error');
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>Verificando...';
+
+            try {
+                const data = await postJSON('api/verify_otp.php', { otp_code: otpCode });
+
+                if (data.success) {
+                    clearInterval(tick);
+                    showAlert(alert, '✅ ' + data.message, 'success');
+                    setTimeout(() => window.location.href = 'dashboard.html', 1000);
+                } else {
+                    showAlert(alert, '❌ ' + data.message, 'error');
+                }
+            } catch (err) {
+                showAlert(alert, '❌ Error de conexión con el servidor.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = 'Verificar Código';
+            }
+        });
+    </script>
+</body>
+
+</html>

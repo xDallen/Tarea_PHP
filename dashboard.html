@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — OTP Auth</title>
+    <meta name="description" content="Panel de control protegido. Acceso solo tras autenticación OTP.">
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+
+<body>
+    <div class="page-wrapper" style="align-items:flex-start;justify-content:center;">
+        <div class="dashboard-wrapper">
+            <div class="dashboard-header">
+                <div>
+                    <h1>🛡️ Dashboard</h1>
+                    <p style="color:var(--text-muted);font-size:13px;margin-top:4px;">
+                        Área protegida — Estado: <span class="badge-success">Autenticado</span>
+                    </p>
+                </div>
+                <button id="logoutBtn" class="btn-danger">Cerrar Sesión</button>
+            </div>
+
+            <!-- Loading state -->
+            <div id="loading" class="info-card" style="text-align:center;color:var(--text-muted);">
+                <span class="spinner"></span> Cargando datos...
+            </div>
+
+            <!-- User info -->
+            <div id="userCard" class="info-card" style="display:none;">
+                <h2>📋 Información del Usuario</h2>
+                <div class="info-row">
+                    <span class="label">ID</span>
+                    <span class="value" id="userId">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Email</span>
+                    <span class="value" id="userEmail">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Cuenta creada</span>
+                    <span class="value" id="userCreated">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Último acceso</span>
+                    <span class="value" id="lastLogin">—</span>
+                </div>
+            </div>
+
+            <!-- Security info card -->
+            <div class="info-card" style="animation-delay:0.1s;">
+                <h2>🔒 Características de Seguridad Activas</h2>
+                <div class="info-row">
+                    <span class="label">Autenticación 2FA</span>
+                    <span class="value badge-success">Activa (OTP)</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Hash de contraseña</span>
+                    <span class="value badge-success">bcrypt</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Sesiones HTTP-only</span>
+                    <span class="value badge-success">Habilitado</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Protección fuerza bruta</span>
+                    <span class="value badge-success">5 intentos / 15 min</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Consultas DB</span>
+                    <span class="value badge-success">PDO Prepared Statements</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="assets/js/auth.js"></script>
+    <script>
+        // Cargar datos del usuario al abrir
+        (async () => {
+            try {
+                const data = await fetchJSON('api/dashboard.php');
+
+                if (!data.success) {
+                    window.location.href = 'index.html';
+                    return;
+                }
+
+                const u = data.user;
+                document.getElementById('userId').textContent = u.id;
+                document.getElementById('userEmail').textContent = u.email;
+                document.getElementById('userCreated').textContent = formatDate(u.created_at);
+                document.getElementById('lastLogin').textContent = formatDate(u.last_login);
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('userCard').style.display = 'block';
+
+            } catch (e) {
+                window.location.href = 'index.html';
+            }
+        })();
+
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            document.getElementById('logoutBtn').disabled = true;
+            document.getElementById('logoutBtn').textContent = 'Cerrando...';
+            try {
+                await fetchJSON('api/logout.php');
+            } finally {
+                window.location.href = 'index.html';
+            }
+        });
+
+        function formatDate(str) {
+            if (!str || str === 'Primera vez') return 'Primera vez';
+            return new Date(str).toLocaleString('es-ES');
+        }
+    </script>
+</body>
+
+</html>
